@@ -1,0 +1,1493 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ByroBreeze — Passive BioMineral Facade System</title>
+<link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,700;0,900;1,400&family=DM+Sans:wght@300;400;500&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<style>
+  /* ===== RESET & ROOT ===== */
+  *, *::before, *::after { margin: 0; padding: 0; box-sizing: border-box; }
+  :root {
+    --moss:        #4a5e2a;
+    --moss-light:  #6b7f3f;
+    --moss-dark:   #2e3b18;
+    --sage:        #8fa86b;
+    --sage-light:  #b5c99a;
+    --cream:       #f5f0e8;
+    --parchment:   #ede5d0;
+    --earth:       #7c6a42;
+    --bark:        #3d2e1a;
+    --leaf:        #a8c66c;
+    --sky:         #d4eac8;
+    --white:       #fdfaf4;
+    --text-dark:   #1e2612;
+    --text-mid:    #3d4a2a;
+    --text-light:  #6b7a55;
+    --accent:      #c8a84b;
+  }
+  html { scroll-behavior: smooth; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--cream);
+    color: var(--text-dark);
+    overflow-x: hidden;
+    cursor: none;
+  }
+
+  /* ===== CUSTOM CURSOR ===== */
+  #cursor {
+    width: 14px; height: 14px;
+    background: var(--moss);
+    border-radius: 50%;
+    position: fixed; top: 0; left: 0;
+    pointer-events: none; z-index: 9999;
+    transition: transform 0.15s ease, background 0.2s;
+    mix-blend-mode: multiply;
+  }
+  #cursor-ring {
+    width: 38px; height: 38px;
+    border: 2px solid var(--moss-light);
+    border-radius: 50%;
+    position: fixed; top: 0; left: 0;
+    pointer-events: none; z-index: 9998;
+    transition: transform 0.35s ease, border-color 0.2s;
+    opacity: 0.6;
+  }
+  body:hover #cursor { transform: translate(-50%, -50%); }
+
+  /* ===== NAV ===== */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 20px 60px;
+    transition: background 0.4s, backdrop-filter 0.4s, box-shadow 0.4s;
+  }
+  nav.scrolled {
+    background: rgba(245,240,232,0.92);
+    backdrop-filter: blur(14px);
+    box-shadow: 0 2px 30px rgba(74,94,42,0.12);
+  }
+  .nav-logo {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.6rem; font-weight: 900;
+    color: var(--moss-dark);
+    text-decoration: none;
+    letter-spacing: -0.02em;
+    display: flex; align-items: center; gap: 10px;
+  }
+  .nav-logo .leaf-icon { font-size: 1.2rem; animation: sway 3s ease-in-out infinite; }
+  @keyframes sway { 0%,100%{transform:rotate(-5deg)} 50%{transform:rotate(8deg)} }
+  .nav-links { display: flex; gap: 36px; list-style: none; }
+  .nav-links a {
+    font-size: 0.88rem; font-weight: 500; letter-spacing: 0.06em;
+    text-transform: uppercase; color: var(--text-mid);
+    text-decoration: none; position: relative; padding-bottom: 4px;
+    transition: color 0.3s;
+  }
+  .nav-links a::after {
+    content: ''; position: absolute; bottom: 0; left: 0;
+    width: 0; height: 2px; background: var(--moss);
+    transition: width 0.35s cubic-bezier(.4,0,.2,1);
+  }
+  .nav-links a:hover { color: var(--moss); }
+  .nav-links a:hover::after, .nav-links a.active::after { width: 100%; }
+  .nav-links a.active { color: var(--moss); }
+
+  /* ===== PAGE SYSTEM ===== */
+  .page { display: none; min-height: 100vh; }
+  .page.active { display: block; }
+
+  /* ===== PARTICLES CANVAS ===== */
+  #particles-canvas {
+    position: fixed; top: 0; left: 0;
+    width: 100%; height: 100%;
+    pointer-events: none; z-index: 0; opacity: 0.35;
+  }
+
+  /* ===== SECTION BASE ===== */
+  section { position: relative; z-index: 1; }
+
+  /* ===== HOME PAGE ===== */
+  .hero {
+    min-height: 100vh;
+    display: flex; align-items: center;
+    padding: 0 60px;
+    background: linear-gradient(135deg, var(--moss-dark) 0%, var(--moss) 50%, var(--sage) 100%);
+    overflow: hidden; position: relative;
+  }
+  .hero-bg-text {
+    position: absolute; top: 50%; right: -60px;
+    transform: translateY(-50%);
+    font-family: 'Playfair Display', serif;
+    font-size: 22vw; font-weight: 900;
+    color: rgba(255,255,255,0.04);
+    letter-spacing: -0.05em;
+    white-space: nowrap; user-select: none;
+    animation: drift 20s linear infinite;
+  }
+  @keyframes drift { from{transform:translateY(-50%) translateX(0)} to{transform:translateY(-50%) translateX(-8%)} }
+  .hero-content { max-width: 700px; z-index: 2; }
+  .hero-badge {
+    display: inline-flex; align-items: center; gap: 8px;
+    background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2);
+    padding: 8px 18px; border-radius: 40px;
+    font-size: 0.78rem; letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--sage-light); margin-bottom: 32px;
+    backdrop-filter: blur(8px);
+    animation: fadeUp 0.8s ease both;
+  }
+  .hero-badge .dot { width: 6px; height: 6px; background: var(--leaf); border-radius: 50%; animation: pulse 2s infinite; }
+  @keyframes pulse { 0%,100%{transform:scale(1);opacity:1} 50%{transform:scale(1.5);opacity:0.6} }
+  .hero h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(3rem, 6vw, 5.5rem);
+    font-weight: 900; line-height: 1.0;
+    color: var(--white); letter-spacing: -0.03em;
+    animation: fadeUp 0.9s 0.15s ease both;
+  }
+  .hero h1 em { color: var(--leaf); font-style: italic; }
+  .hero-sub {
+    font-size: 1.1rem; color: rgba(255,255,255,0.7);
+    margin: 24px 0 44px; max-width: 500px; line-height: 1.7;
+    animation: fadeUp 1s 0.3s ease both;
+  }
+  .hero-cta {
+    display: flex; gap: 16px; flex-wrap: wrap;
+    animation: fadeUp 1s 0.45s ease both;
+  }
+  .btn {
+    display: inline-flex; align-items: center; gap: 10px;
+    padding: 16px 34px; border-radius: 60px;
+    font-size: 0.9rem; font-weight: 500; letter-spacing: 0.04em;
+    text-decoration: none; border: none; cursor: none;
+    transition: transform 0.3s cubic-bezier(.4,0,.2,1), box-shadow 0.3s;
+  }
+  .btn-primary {
+    background: var(--white); color: var(--moss-dark);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.2);
+  }
+  .btn-primary:hover { transform: translateY(-3px) scale(1.02); box-shadow: 0 16px 40px rgba(0,0,0,0.25); }
+  .btn-outline {
+    background: transparent; color: var(--white);
+    border: 1.5px solid rgba(255,255,255,0.35);
+  }
+  .btn-outline:hover { background: rgba(255,255,255,0.1); transform: translateY(-3px); }
+  .hero-visual {
+    position: absolute; right: 60px; top: 50%;
+    transform: translateY(-50%);
+    width: 420px; height: 420px;
+    animation: fadeIn 1.2s 0.5s ease both;
+  }
+  .orb {
+    position: absolute; border-radius: 50%;
+    animation: float 6s ease-in-out infinite;
+  }
+  .orb-1 { width: 420px; height: 420px; background: radial-gradient(circle at 35% 35%, rgba(168,198,108,0.4), rgba(74,94,42,0.1)); border: 1px solid rgba(168,198,108,0.2); animation-delay: 0s; }
+  .orb-2 { width: 300px; height: 300px; top: 60px; left: 60px; background: radial-gradient(circle, rgba(143,168,107,0.3), transparent); animation-delay: -2s; }
+  .orb-3 { width: 160px; height: 160px; top: 130px; left: 130px; background: radial-gradient(circle, rgba(200,168,75,0.5), rgba(168,198,108,0.2)); animation-delay: -4s; }
+  @keyframes float { 0%,100%{transform:translateY(0)} 50%{transform:translateY(-20px)} }
+  .leaf-bg {
+    position: absolute; font-size: 180px;
+    top: 50%; left: 50%; transform: translate(-50%,-50%);
+    opacity: 0.15; animation: spinSlow 30s linear infinite;
+  }
+  @keyframes spinSlow { from{transform:translate(-50%,-50%) rotate(0deg)} to{transform:translate(-50%,-50%) rotate(360deg)} }
+  .hero-stats {
+    position: absolute; bottom: 60px; left: 60px; right: 60px;
+    display: flex; gap: 48px;
+    animation: fadeUp 1s 0.7s ease both;
+  }
+  .stat-item { color: rgba(255,255,255,0.85); }
+  .stat-num { font-family: 'Space Mono', monospace; font-size: 2rem; font-weight: 700; color: var(--leaf); }
+  .stat-label { font-size: 0.78rem; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.7; margin-top: 4px; }
+  .stat-divider { width: 1px; background: rgba(255,255,255,0.15); }
+
+  /* About section in home */
+  .about-section {
+    padding: 120px 60px;
+    background: var(--white);
+    display: grid; grid-template-columns: 1fr 1fr; gap: 80px; align-items: center;
+  }
+  .section-label {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.72rem; letter-spacing: 0.15em; text-transform: uppercase;
+    color: var(--moss); display: flex; align-items: center; gap: 12px;
+    margin-bottom: 20px;
+  }
+  .section-label::before { content: ''; width: 36px; height: 2px; background: var(--moss); }
+  .about-section h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2.2rem, 4vw, 3.5rem);
+    font-weight: 900; line-height: 1.1; letter-spacing: -0.02em;
+    color: var(--text-dark); margin-bottom: 28px;
+  }
+  .about-section h2 span { color: var(--moss); font-style: italic; }
+  .about-section p { font-size: 1rem; line-height: 1.8; color: var(--text-light); margin-bottom: 20px; }
+  .about-visual { position: relative; }
+  .about-card {
+    background: linear-gradient(135deg, var(--moss-dark), var(--moss));
+    border-radius: 24px; padding: 56px; color: var(--white);
+    position: relative; overflow: hidden;
+  }
+  .about-card::before {
+    content: '🌿'; position: absolute;
+    font-size: 200px; right: -40px; bottom: -40px; opacity: 0.08;
+    animation: spinSlow 40s linear infinite reverse;
+  }
+  .about-card h3 { font-family: 'Playfair Display', serif; font-size: 1.8rem; margin-bottom: 20px; }
+  .about-list { list-style: none; display: flex; flex-direction: column; gap: 14px; }
+  .about-list li {
+    display: flex; align-items: center; gap: 14px;
+    font-size: 0.95rem; color: rgba(255,255,255,0.85);
+  }
+  .about-list li::before {
+    content: '↗'; width: 28px; height: 28px;
+    background: rgba(255,255,255,0.15); border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 0.7rem; flex-shrink: 0;
+  }
+  .floating-badge {
+    position: absolute; top: -20px; right: -20px;
+    background: var(--accent); color: var(--bark);
+    padding: 14px 20px; border-radius: 16px;
+    font-family: 'Space Mono', monospace;
+    font-size: 0.75rem; font-weight: 700;
+    text-align: center; line-height: 1.4;
+    box-shadow: 0 8px 24px rgba(200,168,75,0.4);
+    animation: float 4s ease-in-out infinite;
+  }
+
+  /* Feature strip */
+  .feature-strip {
+    background: var(--moss-dark);
+    padding: 80px 60px;
+  }
+  .strip-title {
+    font-family: 'Playfair Display', serif;
+    font-size: 2rem; color: var(--white);
+    text-align: center; margin-bottom: 60px;
+  }
+  .strip-title span { color: var(--leaf); font-style: italic; }
+  .features-grid { display: grid; grid-template-columns: repeat(4,1fr); gap: 32px; }
+  .feature-card {
+    background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 20px; padding: 36px 28px;
+    transition: background 0.3s, transform 0.3s, border-color 0.3s;
+    position: relative; overflow: hidden;
+  }
+  .feature-card::after {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(135deg, rgba(168,198,108,0.1), transparent);
+    opacity: 0; transition: opacity 0.3s;
+  }
+  .feature-card:hover { background: rgba(255,255,255,0.08); transform: translateY(-6px); border-color: rgba(168,198,108,0.25); }
+  .feature-card:hover::after { opacity: 1; }
+  .feature-icon { font-size: 2.4rem; margin-bottom: 20px; }
+  .feature-card h3 { font-family: 'Playfair Display', serif; font-size: 1.2rem; color: var(--white); margin-bottom: 12px; }
+  .feature-card p { font-size: 0.88rem; color: rgba(255,255,255,0.55); line-height: 1.7; }
+
+  /* Process section */
+  .process-section {
+    padding: 120px 60px;
+    background: var(--parchment);
+  }
+  .process-header { text-align: center; margin-bottom: 80px; }
+  .process-header h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2rem, 4vw, 3.2rem);
+    font-weight: 900; color: var(--text-dark);
+    letter-spacing: -0.02em; margin-top: 12px;
+  }
+  .process-steps { display: grid; grid-template-columns: repeat(3,1fr); gap: 40px; }
+  .process-step {
+    background: var(--white); border-radius: 24px;
+    padding: 48px 36px; position: relative;
+    border: 1px solid rgba(74,94,42,0.08);
+    transition: transform 0.4s cubic-bezier(.4,0,.2,1), box-shadow 0.4s;
+    overflow: hidden;
+  }
+  .process-step:hover { transform: translateY(-8px); box-shadow: 0 24px 60px rgba(74,94,42,0.12); }
+  .step-number {
+    font-family: 'Space Mono', monospace;
+    font-size: 4.5rem; font-weight: 700;
+    color: rgba(74,94,42,0.08); position: absolute;
+    top: 20px; right: 28px; line-height: 1;
+  }
+  .step-icon { font-size: 2.5rem; margin-bottom: 20px; }
+  .process-step h3 { font-family: 'Playfair Display', serif; font-size: 1.4rem; color: var(--text-dark); margin-bottom: 14px; }
+  .process-step p { font-size: 0.9rem; color: var(--text-light); line-height: 1.75; }
+  .step-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 24px; }
+  .tag {
+    background: var(--sky); color: var(--moss-dark);
+    padding: 5px 14px; border-radius: 30px;
+    font-size: 0.75rem; font-weight: 500;
+  }
+
+  /* Ticker */
+  .ticker {
+    background: var(--moss); padding: 18px 0; overflow: hidden;
+    white-space: nowrap;
+  }
+  .ticker-inner {
+    display: inline-flex; gap: 60px;
+    animation: ticker 25s linear infinite;
+  }
+  @keyframes ticker { from{transform:translateX(0)} to{transform:translateX(-50%)} }
+  .ticker-item {
+    font-family: 'Space Mono', monospace;
+    font-size: 0.8rem; letter-spacing: 0.1em;
+    color: rgba(255,255,255,0.7); text-transform: uppercase;
+    display: flex; align-items: center; gap: 24px;
+  }
+  .ticker-item::after { content: '✦'; color: var(--leaf); }
+
+  /* ===== PRODUCTS PAGE ===== */
+  .products-hero {
+    padding: 160px 60px 80px;
+    background: linear-gradient(160deg, var(--moss-dark) 0%, var(--moss) 60%, var(--sage) 100%);
+    text-align: center; color: var(--white);
+    position: relative; overflow: hidden;
+  }
+  .products-hero::before {
+    content: '🌱'; position: absolute;
+    font-size: 400px; top: -100px; left: 50%;
+    transform: translateX(-50%); opacity: 0.04;
+  }
+  .products-hero h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2.5rem, 5vw, 4.5rem);
+    font-weight: 900; margin-bottom: 20px;
+  }
+  .products-hero p { font-size: 1.1rem; opacity: 0.75; max-width: 560px; margin: 0 auto; line-height: 1.7; }
+
+  .products-section {
+    padding: 100px 60px;
+    background: var(--cream);
+  }
+  .products-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 36px; margin-top: 60px; }
+  .product-card {
+    background: var(--white); border-radius: 28px; overflow: hidden;
+    border: 1px solid rgba(74,94,42,0.08);
+    transition: transform 0.4s cubic-bezier(.4,0,.2,1), box-shadow 0.4s;
+    position: relative;
+  }
+  .product-card:hover { transform: translateY(-10px); box-shadow: 0 30px 70px rgba(74,94,42,0.15); }
+  .product-img {
+    height: 220px; display: flex; align-items: center; justify-content: center;
+    position: relative; overflow: hidden;
+  }
+  .product-img-inner {
+    font-size: 5rem; transition: transform 0.5s cubic-bezier(.4,0,.2,1);
+    z-index: 1; position: relative;
+  }
+  .product-card:hover .product-img-inner { transform: scale(1.2) rotate(8deg); }
+  .product-body { padding: 32px; }
+  .product-badge {
+    display: inline-block; background: var(--sky); color: var(--moss-dark);
+    padding: 5px 14px; border-radius: 30px; font-size: 0.72rem;
+    font-weight: 600; letter-spacing: 0.06em; text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+  .product-card h3 { font-family: 'Playfair Display', serif; font-size: 1.4rem; margin-bottom: 12px; color: var(--text-dark); }
+  .product-card p { font-size: 0.88rem; color: var(--text-light); line-height: 1.75; margin-bottom: 24px; }
+  .product-specs { display: flex; flex-direction: column; gap: 10px; border-top: 1px solid rgba(74,94,42,0.08); padding-top: 20px; }
+  .spec-row { display: flex; justify-content: space-between; font-size: 0.82rem; }
+  .spec-label { color: var(--text-light); }
+  .spec-value { color: var(--moss); font-weight: 600; font-family: 'Space Mono', monospace; }
+
+  .comparison-section {
+    padding: 100px 60px;
+    background: var(--moss-dark); color: var(--white);
+  }
+  .comparison-section h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2rem,4vw,3rem);
+    text-align: center; margin-bottom: 60px;
+  }
+  .comparison-section h2 span { color: var(--leaf); font-style: italic; }
+  .comparison-table { width: 100%; border-collapse: collapse; }
+  .comparison-table th, .comparison-table td {
+    padding: 18px 24px; text-align: left;
+    border-bottom: 1px solid rgba(255,255,255,0.08);
+    font-size: 0.92rem;
+  }
+  .comparison-table th { font-family: 'Space Mono', monospace; font-size: 0.72rem; letter-spacing: 0.1em; text-transform: uppercase; color: var(--sage-light); }
+  .comparison-table tr:hover td { background: rgba(255,255,255,0.03); }
+  .check { color: var(--leaf); font-size: 1.1rem; }
+  .cross { color: rgba(255,100,100,0.7); font-size: 1.1rem; }
+  .highlight-col { color: var(--leaf); font-weight: 600; }
+
+  /* ===== STAFF PAGE ===== */
+  .staff-hero {
+    padding: 160px 60px 80px;
+    background: var(--parchment); text-align: center;
+    position: relative; overflow: hidden;
+  }
+  .staff-hero::before {
+    content: ''; position: absolute; inset: 0;
+    background: radial-gradient(ellipse at 50% 0%, rgba(74,94,42,0.08), transparent 70%);
+  }
+  .staff-hero h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2.5rem, 5vw, 4.5rem);
+    font-weight: 900; color: var(--text-dark);
+    position: relative; z-index: 1;
+  }
+  .staff-hero p { font-size: 1.05rem; color: var(--text-light); max-width: 520px; margin: 20px auto 0; line-height: 1.7; position: relative; z-index: 1; }
+
+  .staff-section { padding: 100px 60px; background: var(--cream); }
+  .staff-grid { display: grid; grid-template-columns: repeat(3,1fr); gap: 40px; }
+  .staff-card {
+    background: var(--white); border-radius: 28px; overflow: hidden;
+    border: 1px solid rgba(74,94,42,0.07);
+    transition: transform 0.4s cubic-bezier(.4,0,.2,1), box-shadow 0.4s;
+    position: relative;
+  }
+  .staff-card:hover { transform: translateY(-10px); box-shadow: 0 32px 72px rgba(74,94,42,0.14); }
+  .staff-photo {
+    height: 260px; position: relative; overflow: hidden;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .staff-avatar {
+    width: 130px; height: 130px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 3.5rem; position: relative; z-index: 1;
+    border: 4px solid rgba(255,255,255,0.9);
+    box-shadow: 0 12px 36px rgba(0,0,0,0.15);
+    transition: transform 0.4s, box-shadow 0.4s;
+  }
+  .staff-card:hover .staff-avatar { transform: scale(1.08); box-shadow: 0 20px 50px rgba(0,0,0,0.2); }
+  .staff-photo-bg {
+    position: absolute; inset: 0;
+    transition: transform 0.6s cubic-bezier(.4,0,.2,1);
+  }
+  .staff-card:hover .staff-photo-bg { transform: scale(1.08); }
+  .staff-info { padding: 32px; }
+  .staff-name { font-family: 'Playfair Display', serif; font-size: 1.4rem; color: var(--text-dark); margin-bottom: 4px; }
+  .staff-role {
+    font-size: 0.78rem; letter-spacing: 0.1em; text-transform: uppercase;
+    color: var(--moss); font-weight: 600; margin-bottom: 16px;
+  }
+  .staff-bio { font-size: 0.88rem; color: var(--text-light); line-height: 1.75; margin-bottom: 20px; }
+  .staff-tags { display: flex; flex-wrap: wrap; gap: 8px; }
+  .staff-tag {
+    background: var(--sky); color: var(--moss-dark);
+    padding: 4px 12px; border-radius: 30px; font-size: 0.72rem; font-weight: 500;
+  }
+  .staff-links { display: flex; gap: 10px; margin-top: 20px; }
+  .staff-link {
+    width: 34px; height: 34px; background: var(--moss);
+    border-radius: 50%; display: flex; align-items: center; justify-content: center;
+    color: var(--white); font-size: 0.75rem; text-decoration: none;
+    transition: background 0.3s, transform 0.3s;
+  }
+  .staff-link:hover { background: var(--moss-dark); transform: scale(1.15); }
+
+  /* Featured member */
+  .staff-card.featured {
+    grid-column: span 3;
+    display: grid; grid-template-columns: 320px 1fr;
+  }
+  .staff-card.featured .staff-photo { height: auto; }
+  .staff-card.featured .staff-info { padding: 48px; }
+  .staff-card.featured .staff-name { font-size: 2rem; }
+  .staff-card.featured .staff-bio { font-size: 0.95rem; }
+
+  /* ===== CONTACT PAGE ===== */
+  .contact-hero {
+    padding: 160px 60px 80px;
+    background: linear-gradient(135deg, var(--moss-dark), var(--moss));
+    text-align: center; color: var(--white);
+  }
+  .contact-hero h1 { font-family: 'Playfair Display', serif; font-size: clamp(2.5rem,5vw,4.5rem); font-weight: 900; }
+  .contact-hero p { font-size: 1.05rem; opacity: 0.75; max-width: 500px; margin: 20px auto 0; line-height: 1.7; }
+
+  .contact-section {
+    padding: 100px 60px;
+    display: grid; grid-template-columns: 1fr 1.4fr; gap: 80px;
+    background: var(--cream);
+  }
+  .contact-info h2 { font-family: 'Playfair Display', serif; font-size: 2rem; color: var(--text-dark); margin-bottom: 24px; }
+  .contact-info p { font-size: 0.95rem; color: var(--text-light); line-height: 1.8; margin-bottom: 40px; }
+  .contact-items { display: flex; flex-direction: column; gap: 24px; }
+  .contact-item {
+    display: flex; align-items: flex-start; gap: 20px;
+    padding: 24px; background: var(--white); border-radius: 18px;
+    border: 1px solid rgba(74,94,42,0.08);
+    transition: transform 0.3s, box-shadow 0.3s;
+  }
+  .contact-item:hover { transform: translateX(6px); box-shadow: 0 8px 30px rgba(74,94,42,0.1); }
+  .contact-icon {
+    width: 48px; height: 48px; background: var(--moss);
+    border-radius: 14px; display: flex; align-items: center; justify-content: center;
+    font-size: 1.3rem; flex-shrink: 0;
+  }
+  .contact-item-text h4 { font-weight: 600; color: var(--text-dark); margin-bottom: 4px; }
+  .contact-item-text p { font-size: 0.88rem; color: var(--text-light); margin: 0; }
+  .contact-form { background: var(--white); border-radius: 28px; padding: 56px; box-shadow: 0 20px 60px rgba(74,94,42,0.08); }
+  .contact-form h3 { font-family: 'Playfair Display', serif; font-size: 1.8rem; color: var(--text-dark); margin-bottom: 36px; }
+  .form-group { margin-bottom: 24px; position: relative; }
+  .form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; }
+  .form-label {
+    display: block; font-size: 0.8rem; font-weight: 600;
+    letter-spacing: 0.06em; text-transform: uppercase;
+    color: var(--text-mid); margin-bottom: 8px;
+  }
+  .form-input, .form-textarea, .form-select {
+    width: 100%; padding: 14px 18px;
+    border: 1.5px solid rgba(74,94,42,0.15); border-radius: 12px;
+    background: var(--cream); color: var(--text-dark);
+    font-family: 'DM Sans', sans-serif; font-size: 0.95rem;
+    transition: border-color 0.3s, box-shadow 0.3s;
+    outline: none; cursor: none;
+  }
+  .form-input:focus, .form-textarea:focus, .form-select:focus {
+    border-color: var(--moss);
+    box-shadow: 0 0 0 4px rgba(74,94,42,0.1);
+  }
+  .form-textarea { resize: vertical; min-height: 130px; }
+  .form-submit {
+    width: 100%; padding: 18px;
+    background: var(--moss-dark); color: var(--white);
+    border: none; border-radius: 14px; font-size: 1rem;
+    font-family: 'DM Sans', sans-serif; font-weight: 600;
+    cursor: none; letter-spacing: 0.04em;
+    transition: background 0.3s, transform 0.3s, box-shadow 0.3s;
+    position: relative; overflow: hidden;
+  }
+  .form-submit:hover { background: var(--moss); transform: translateY(-2px); box-shadow: 0 12px 36px rgba(74,94,42,0.3); }
+  .form-submit::after {
+    content: ''; position: absolute; inset: 0;
+    background: linear-gradient(90deg, transparent, rgba(255,255,255,0.1), transparent);
+    transform: translateX(-100%); transition: transform 0.6s;
+  }
+  .form-submit:hover::after { transform: translateX(100%); }
+  .success-msg {
+    display: none; background: var(--sky); color: var(--moss-dark);
+    padding: 16px 24px; border-radius: 12px;
+    font-weight: 500; margin-top: 16px; text-align: center;
+    animation: fadeUp 0.5s ease;
+  }
+  .success-msg.show { display: block; }
+
+  /* ===== ABOUT PAGE ===== */
+  .about-hero {
+    padding: 160px 60px 100px;
+    background: var(--moss-dark); color: var(--white);
+    position: relative; overflow: hidden;
+  }
+  .about-hero::after {
+    content: ''; position: absolute;
+    bottom: 0; left: 0; right: 0; height: 100px;
+    background: var(--cream);
+    clip-path: ellipse(55% 100% at 50% 100%);
+  }
+  .about-hero-inner { max-width: 700px; }
+  .about-hero h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2.5rem, 5vw, 5rem);
+    font-weight: 900; line-height: 1.0; letter-spacing: -0.03em;
+    margin-bottom: 28px;
+  }
+  .about-hero h1 em { color: var(--leaf); }
+  .about-hero p { font-size: 1.1rem; opacity: 0.75; line-height: 1.8; }
+  .about-mission {
+    padding: 120px 60px;
+    background: var(--cream);
+    display: grid; grid-template-columns: 1fr 1fr; gap: 80px; align-items: center;
+  }
+  .about-mission h2 { font-family: 'Playfair Display', serif; font-size: clamp(2rem,4vw,3rem); color: var(--text-dark); margin-bottom: 24px; }
+  .about-mission h2 span { color: var(--moss); }
+  .about-mission p { font-size: 0.95rem; color: var(--text-light); line-height: 1.85; margin-bottom: 18px; }
+  .sdg-grid {
+    display: grid; grid-template-columns: repeat(2,1fr); gap: 20px;
+  }
+  .sdg-card {
+    background: var(--white); border-radius: 20px; padding: 28px;
+    border-left: 4px solid var(--moss);
+    transition: transform 0.3s;
+  }
+  .sdg-card:hover { transform: translateX(6px); }
+  .sdg-icon { font-size: 2rem; margin-bottom: 12px; }
+  .sdg-card h4 { font-weight: 700; color: var(--text-dark); margin-bottom: 6px; font-size: 0.95rem; }
+  .sdg-card p { font-size: 0.82rem; color: var(--text-light); line-height: 1.6; }
+  .timeline-section {
+    padding: 100px 60px;
+    background: var(--white);
+  }
+  .timeline-section h2 { font-family: 'Playfair Display', serif; font-size: 2.5rem; text-align: center; margin-bottom: 70px; color: var(--text-dark); }
+  .timeline { position: relative; max-width: 800px; margin: 0 auto; }
+  .timeline::before {
+    content: ''; position: absolute; left: 50%; top: 0; bottom: 0;
+    width: 2px; background: linear-gradient(to bottom, var(--moss), var(--sage), transparent);
+    transform: translateX(-50%);
+  }
+  .timeline-item {
+    display: flex; gap: 40px; margin-bottom: 56px; align-items: flex-start;
+    position: relative;
+  }
+  .timeline-item:nth-child(odd) { flex-direction: row-reverse; text-align: right; }
+  .timeline-item:nth-child(odd) .timeline-content { align-items: flex-end; }
+  .timeline-dot {
+    width: 16px; height: 16px; background: var(--moss);
+    border-radius: 50%; position: absolute; left: 50%;
+    transform: translateX(-50%); flex-shrink: 0;
+    border: 3px solid var(--white); box-shadow: 0 0 0 3px var(--moss);
+    top: 6px;
+  }
+  .timeline-content {
+    flex: 1; display: flex; flex-direction: column; padding-top: 2px;
+  }
+  .timeline-date {
+    font-family: 'Space Mono', monospace; font-size: 0.72rem;
+    letter-spacing: 0.1em; color: var(--moss); margin-bottom: 8px;
+    text-transform: uppercase;
+  }
+  .timeline-content h3 { font-family: 'Playfair Display', serif; font-size: 1.2rem; color: var(--text-dark); margin-bottom: 8px; }
+  .timeline-content p { font-size: 0.88rem; color: var(--text-light); line-height: 1.7; }
+  .timeline-spacer { flex: 1; }
+
+  /* ===== FOOTER ===== */
+  footer {
+    background: var(--bark); color: rgba(255,255,255,0.7);
+    padding: 70px 60px 40px;
+  }
+  .footer-grid { display: grid; grid-template-columns: 2fr 1fr 1fr 1fr; gap: 60px; margin-bottom: 56px; }
+  .footer-brand h3 { font-family: 'Playfair Display', serif; font-size: 1.6rem; color: var(--white); margin-bottom: 16px; }
+  .footer-brand p { font-size: 0.88rem; line-height: 1.75; max-width: 280px; }
+  .footer-col h4 { font-size: 0.78rem; letter-spacing: 0.12em; text-transform: uppercase; color: var(--sage-light); margin-bottom: 20px; }
+  .footer-links { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+  .footer-links a { color: rgba(255,255,255,0.55); text-decoration: none; font-size: 0.88rem; transition: color 0.2s; }
+  .footer-links a:hover { color: var(--white); }
+  .footer-bottom { border-top: 1px solid rgba(255,255,255,0.1); padding-top: 32px; display: flex; justify-content: space-between; align-items: center; }
+  .footer-bottom p { font-size: 0.82rem; }
+  .footer-bottom span { color: var(--leaf); }
+
+  /* ===== ANIMATIONS ===== */
+  @keyframes fadeUp { from{opacity:0;transform:translateY(28px)} to{opacity:1;transform:translateY(0)} }
+  @keyframes fadeIn { from{opacity:0} to{opacity:1} }
+  .reveal {
+    opacity: 0; transform: translateY(36px);
+    transition: opacity 0.8s cubic-bezier(.4,0,.2,1), transform 0.8s cubic-bezier(.4,0,.2,1);
+  }
+  .reveal.visible { opacity: 1; transform: translateY(0); }
+  .reveal-delay-1 { transition-delay: 0.1s; }
+  .reveal-delay-2 { transition-delay: 0.2s; }
+  .reveal-delay-3 { transition-delay: 0.3s; }
+  .reveal-delay-4 { transition-delay: 0.4s; }
+
+  /* Page transitions */
+  .page { animation: pageIn 0.5s ease both; }
+  @keyframes pageIn { from{opacity:0;transform:translateY(12px)} to{opacity:1;transform:translateY(0)} }
+
+  /* Scroll progress */
+  #scroll-progress {
+    position: fixed; top: 0; left: 0; height: 3px;
+    background: linear-gradient(90deg, var(--moss), var(--leaf));
+    z-index: 2000; width: 0%; transition: width 0.1s;
+  }
+
+  /* Responsive tweaks */
+  @media (max-width: 1100px) {
+    .features-grid { grid-template-columns: repeat(2,1fr); }
+    .products-grid { grid-template-columns: repeat(2,1fr); }
+    .staff-grid { grid-template-columns: repeat(2,1fr); }
+    .staff-card.featured { grid-column: span 2; }
+  }
+  @media (max-width: 768px) {
+    nav { padding: 16px 24px; }
+    .nav-links { gap: 16px; }
+    .hero, .about-section, .contact-section, .about-mission { padding: 80px 24px; }
+    .products-section, .staff-section, .comparison-section { padding: 60px 24px; }
+    .features-grid, .products-grid, .staff-grid, .process-steps { grid-template-columns: 1fr; }
+    .about-section, .contact-section, .about-mission { grid-template-columns: 1fr; }
+    .staff-card.featured { grid-column: span 1; grid-template-columns: 1fr; }
+    .footer-grid { grid-template-columns: 1fr 1fr; }
+    .hero-visual { display: none; }
+    .hero-stats { flex-wrap: wrap; gap: 24px; }
+  }
+</style>
+</head>
+<body>
+
+<div id="cursor"></div>
+<div id="cursor-ring"></div>
+<div id="scroll-progress"></div>
+<canvas id="particles-canvas"></canvas>
+
+<!-- NAV -->
+<nav id="main-nav">
+  <a href="#" class="nav-logo" onclick="showPage('home',this)">
+    <span class="leaf-icon">🌿</span>ByroBreeze
+  </a>
+  <ul class="nav-links">
+    <li><a href="#" onclick="showPage('home',this)" class="active" data-page="home">Home</a></li>
+    <li><a href="#" onclick="showPage('products',this)" data-page="products">Products</a></li>
+    <li><a href="#" onclick="showPage('about',this)" data-page="about">About</a></li>
+    <li><a href="#" onclick="showPage('staff',this)" data-page="staff">Team</a></li>
+    <li><a href="#" onclick="showPage('contact',this)" data-page="contact">Contact</a></li>
+  </ul>
+</nav>
+
+<!-- ======================== HOME PAGE ======================== -->
+<div class="page active" id="page-home">
+  <section class="hero">
+    <div class="hero-bg-text">ByroBreeze</div>
+    <div class="hero-content">
+      <div class="hero-badge"><span class="dot"></span> FRCRCE Presentation 2025</div>
+      <h1>Breathe <em>Greener</em><br>Live Better</h1>
+      <p class="hero-sub">A passive bio-mineral facade system that transforms ordinary building surfaces into living air purifiers — no electricity, no filters, no compromise.</p>
+      <div class="hero-cta">
+        <a href="#" class="btn btn-primary" onclick="showPage('products',null)">Explore System ↗</a>
+        <a href="#" class="btn btn-outline" onclick="showPage('about',null)">Our Mission</a>
+      </div>
+    </div>
+    <div class="hero-visual">
+      <div class="orb orb-1"></div>
+      <div class="orb orb-2"></div>
+      <div class="orb orb-3"></div>
+      <div class="leaf-bg">🌿</div>
+    </div>
+    <div class="hero-stats">
+      <div class="stat-item">
+        <div class="stat-num" data-target="85">0</div>
+        <div class="stat-label">PM2.5 Reduction %</div>
+      </div>
+      <div class="stat-divider"></div>
+      <div class="stat-item">
+        <div class="stat-num" data-target="0">0</div>
+        <div class="stat-label">kWh Energy Used</div>
+      </div>
+      <div class="stat-divider"></div>
+      <div class="stat-item">
+        <div class="stat-num" data-target="20">0</div>
+        <div class="stat-label">Year Lifespan</div>
+      </div>
+      <div class="stat-divider"></div>
+      <div class="stat-item">
+        <div class="stat-num" data-target="100">0</div>
+        <div class="stat-label">% Biodegradable</div>
+      </div>
+    </div>
+  </section>
+
+  <div class="ticker">
+    <div class="ticker-inner" id="ticker-inner">
+      <span class="ticker-item">Passive Air Purification</span>
+      <span class="ticker-item">Zero Energy Operation</span>
+      <span class="ticker-item">BioMineral Technology</span>
+      <span class="ticker-item">PM2.5 & PM10 Capture</span>
+      <span class="ticker-item">Green Architecture</span>
+      <span class="ticker-item">Urban Sustainability</span>
+      <span class="ticker-item">Moss Facades</span>
+      <span class="ticker-item">Self-Maintaining System</span>
+      <!-- duplicate for seamless loop -->
+      <span class="ticker-item">Passive Air Purification</span>
+      <span class="ticker-item">Zero Energy Operation</span>
+      <span class="ticker-item">BioMineral Technology</span>
+      <span class="ticker-item">PM2.5 & PM10 Capture</span>
+      <span class="ticker-item">Green Architecture</span>
+      <span class="ticker-item">Urban Sustainability</span>
+      <span class="ticker-item">Moss Facades</span>
+      <span class="ticker-item">Self-Maintaining System</span>
+    </div>
+  </div>
+
+  <section class="about-section">
+    <div>
+      <div class="section-label reveal">The Problem</div>
+      <h2 class="reveal reveal-delay-1">Urban Air Is <span>Silently</span> Toxic</h2>
+      <p class="reveal reveal-delay-2">In densely populated cities across India and the world, PM2.5 and PM10 particles continuously contaminate the air we breathe — invisible, yet devastating to public health.</p>
+      <p class="reveal reveal-delay-2">Conventional air purifiers are energy-hungry, expensive to scale, and generate secondary waste. We needed something fundamentally different.</p>
+      <a href="#" class="btn btn-primary reveal reveal-delay-3" style="background:var(--moss);color:var(--white);margin-top:16px;display:inline-flex" onclick="showPage('about',null)">Read Our Story ↗</a>
+    </div>
+    <div class="about-visual reveal reveal-delay-2">
+      <div class="about-card">
+        <div class="floating-badge">🏆<br>FRCRCE<br>2025</div>
+        <h3>Our Solution</h3>
+        <ul class="about-list">
+          <li>Modular moss-covered facade panels</li>
+          <li>Mineral substrates for gaseous conversion</li>
+          <li>Micro-airflow channels for passive filtration</li>
+          <li>Rainwater self-cleaning mechanism</li>
+          <li>Zero electricity consumption</li>
+          <li>Integrates with existing buildings</li>
+        </ul>
+      </div>
+    </div>
+  </section>
+
+  <section class="feature-strip">
+    <div class="strip-title">How It <span>Works</span></div>
+    <div class="features-grid">
+      <div class="feature-card reveal">
+        <div class="feature-icon">🍃</div>
+        <h3>Moss Surfaces</h3>
+        <p>Moss and textured surfaces trap PM2.5 and PM10 through adhesion and bio-surface interactions, acting as a living filter wall.</p>
+      </div>
+      <div class="feature-card reveal reveal-delay-1">
+        <div class="feature-icon">💨</div>
+        <h3>Micro-Airflow Channels</h3>
+        <p>Precisely engineered channels guide natural wind through the facade, maximising particle contact time without any mechanical fans.</p>
+      </div>
+      <div class="feature-card reveal reveal-delay-2">
+        <div class="feature-icon">⚗️</div>
+        <h3>Mineral Conversion</h3>
+        <p>Mineral substrates catalyse chemical reactions that convert nitrogen oxides and gaseous pollutants into stable, harmless compounds.</p>
+      </div>
+      <div class="feature-card reveal reveal-delay-3">
+        <div class="feature-icon">☀️</div>
+        <h3>Photocatalytic Boost</h3>
+        <p>Light energy drives photocatalytic reactions on the surface, dramatically accelerating pollutant breakdown during daylight hours.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="process-section">
+    <div class="process-header">
+      <div class="section-label reveal" style="justify-content:center">The Science</div>
+      <h2 class="reveal reveal-delay-1">Three Mechanisms,<br>One Unified System</h2>
+    </div>
+    <div class="process-steps">
+      <div class="process-step reveal">
+        <div class="step-number">01</div>
+        <div class="step-icon">🌬️</div>
+        <h3>Particulate Capture</h3>
+        <p>Wind flows through the micro-channels, forcing PM2.5 and PM10 particles into contact with the moss surface where they are captured by adhesion forces and bio-surface chemistry.</p>
+        <div class="step-tags">
+          <span class="tag">PM2.5</span>
+          <span class="tag">PM10</span>
+          <span class="tag">Adhesion</span>
+        </div>
+      </div>
+      <div class="process-step reveal reveal-delay-1">
+        <div class="step-number">02</div>
+        <div class="step-icon">🧪</div>
+        <h3>Gaseous Conversion</h3>
+        <p>Mineral substrates in the panel matrix facilitate chemical transformations that neutralise NO₂, SO₂, and volatile organic compounds, converting them into non-toxic solid minerals.</p>
+        <div class="step-tags">
+          <span class="tag">NO₂</span>
+          <span class="tag">Mineralisation</span>
+          <span class="tag">Photocatalysis</span>
+        </div>
+      </div>
+      <div class="process-step reveal reveal-delay-2">
+        <div class="step-number">03</div>
+        <div class="step-icon">🌧️</div>
+        <h3>Natural Regeneration</h3>
+        <p>Rainwater flushes captured particles and minerals from the moss, resetting the surface for continued purification. The self-cleaning cycle means zero maintenance for years.</p>
+        <div class="step-tags">
+          <span class="tag">Self-Cleaning</span>
+          <span class="tag">Regenerative</span>
+          <span class="tag">Zero Waste</span>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- ======================== PRODUCTS PAGE ======================== -->
+<div class="page" id="page-products">
+  <div class="products-hero">
+    <div class="section-label reveal" style="justify-content:center;color:var(--sage-light)">Our System</div>
+    <h1 class="reveal reveal-delay-1">The ByroBreeze<br>Product Suite</h1>
+    <p class="reveal reveal-delay-2">Three integrated components working in harmony to purify urban air — passively, sustainably, and beautifully.</p>
+  </div>
+
+  <section class="products-section">
+    <div class="section-label reveal">Core Components</div>
+    <div class="products-grid">
+      <div class="product-card reveal">
+        <div class="product-img" style="background:linear-gradient(135deg,#2e3b18,#4a5e2a)">
+          <div class="product-img-inner">🍃</div>
+        </div>
+        <div class="product-body">
+          <span class="product-badge">Primary Module</span>
+          <h3>MossMat Panel</h3>
+          <p>The core facade panel featuring engineered moss substrate with micro-airflow channels. Available in 600×600mm tiles that clip directly onto any existing building facade.</p>
+          <div class="product-specs">
+            <div class="spec-row"><span class="spec-label">Size</span><span class="spec-value">600 × 600 mm</span></div>
+            <div class="spec-row"><span class="spec-label">Coverage</span><span class="spec-value">~0.36 m²/unit</span></div>
+            <div class="spec-row"><span class="spec-label">Weight</span><span class="spec-value">4.2 kg</span></div>
+            <div class="spec-row"><span class="spec-label">PM Capture</span><span class="spec-value">Up to 85%</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="product-card reveal reveal-delay-1">
+        <div class="product-img" style="background:linear-gradient(135deg,#3d2e1a,#7c6a42)">
+          <div class="product-img-inner">⚗️</div>
+        </div>
+        <div class="product-body">
+          <span class="product-badge">Chemical Layer</span>
+          <h3>MineralCore Substrate</h3>
+          <p>A patented mineral composite embedded behind each MossMat panel. Contains TiO₂ photocatalysts and calcium silicate compounds for converting gaseous pollutants into solid minerals.</p>
+          <div class="product-specs">
+            <div class="spec-row"><span class="spec-label">Composition</span><span class="spec-value">TiO₂ + CaSiO₃</span></div>
+            <div class="spec-row"><span class="spec-label">Targets</span><span class="spec-value">NO₂, SO₂, VOCs</span></div>
+            <div class="spec-row"><span class="spec-label">Lifespan</span><span class="spec-value">15–20 years</span></div>
+            <div class="spec-row"><span class="spec-label">Efficiency</span><span class="spec-value">~70% NOₓ reduction</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="product-card reveal reveal-delay-2">
+        <div class="product-img" style="background:linear-gradient(135deg,#1a3d2e,#2a5e4a)">
+          <div class="product-img-inner">🌧️</div>
+        </div>
+        <div class="product-body">
+          <span class="product-badge">Support System</span>
+          <h3>AquaFlow Rail</h3>
+          <p>The mounting rail system with integrated rainwater distribution channels. Collects rooftop runoff and delivers it evenly across all MossMat panels to enable passive self-cleaning cycles.</p>
+          <div class="product-specs">
+            <div class="spec-row"><span class="spec-label">Material</span><span class="spec-value">Recycled Al.</span></div>
+            <div class="spec-row"><span class="spec-label">Capacity</span><span class="spec-value">Up to 8 panels/rail</span></div>
+            <div class="spec-row"><span class="spec-label">Cleaning Cycle</span><span class="spec-value">Auto (rain-triggered)</span></div>
+            <div class="spec-row"><span class="spec-label">Install Time</span><span class="spec-value">&lt; 2 hrs/floor</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="product-card reveal">
+        <div class="product-img" style="background:linear-gradient(135deg,#2e1a3d,#5e2a7c)">
+          <div class="product-img-inner">📡</div>
+        </div>
+        <div class="product-body">
+          <span class="product-badge">Add-On</span>
+          <h3>SenseNode Monitor</h3>
+          <p>An optional low-power IoT sensor that clips onto any panel. Measures PM2.5, PM10, NO₂, and CO₂ levels in real time, sending data to the ByroBreeze dashboard via BLE/LoRa.</p>
+          <div class="product-specs">
+            <div class="spec-row"><span class="spec-label">Sensors</span><span class="spec-value">PM2.5, PM10, NO₂, CO₂</span></div>
+            <div class="spec-row"><span class="spec-label">Power</span><span class="spec-value">Solar harvest</span></div>
+            <div class="spec-row"><span class="spec-label">Connectivity</span><span class="spec-value">BLE + LoRa</span></div>
+            <div class="spec-row"><span class="spec-label">Battery Life</span><span class="spec-value">Perpetual (solar)</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="product-card reveal reveal-delay-1">
+        <div class="product-img" style="background:linear-gradient(135deg,#1a2e3d,#2a5e7c)">
+          <div class="product-img-inner">🏗️</div>
+        </div>
+        <div class="product-body">
+          <span class="product-badge">Installation</span>
+          <h3>RetroFit Kit</h3>
+          <p>A complete kit for retrofitting existing buildings. Includes AquaFlow Rails, anchor brackets, waterproof sealant, and a step-by-step installation guide. Designed for civil engineers and contractors.</p>
+          <div class="product-specs">
+            <div class="spec-row"><span class="spec-label">Coverage</span><span class="spec-value">100 m² facade</span></div>
+            <div class="spec-row"><span class="spec-label">Install Team</span><span class="spec-value">2 people</span></div>
+            <div class="spec-row"><span class="spec-label">Time</span><span class="spec-value">1–2 days</span></div>
+            <div class="spec-row"><span class="spec-label">Warranty</span><span class="spec-value">10 years</span></div>
+          </div>
+        </div>
+      </div>
+      <div class="product-card reveal reveal-delay-2">
+        <div class="product-img" style="background:linear-gradient(135deg,#3d3a1a,#7c752a)">
+          <div class="product-img-inner">🌐</div>
+        </div>
+        <div class="product-body">
+          <span class="product-badge">Software</span>
+          <h3>BreezeDash Platform</h3>
+          <p>A web-based analytics platform that aggregates data from all SenseNodes on a building, displays historical air quality trends, and generates sustainability reports for green certification.</p>
+          <div class="product-specs">
+            <div class="spec-row"><span class="spec-label">Access</span><span class="spec-value">Web + Mobile</span></div>
+            <div class="spec-row"><span class="spec-label">Reports</span><span class="spec-value">LEED, GRIHA, BEE</span></div>
+            <div class="spec-row"><span class="spec-label">Data Storage</span><span class="spec-value">5 years</span></div>
+            <div class="spec-row"><span class="spec-label">Pricing</span><span class="spec-value">Freemium</span></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <section class="comparison-section">
+    <h2>ByroBreeze vs. <span>Conventional</span> Solutions</h2>
+    <table class="comparison-table">
+      <thead>
+        <tr>
+          <th>Feature</th>
+          <th class="highlight-col">ByroBreeze</th>
+          <th>HEPA Purifier</th>
+          <th>Green Wall (Plants)</th>
+          <th>Electrostatic Filter</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr><td>Energy Required</td><td class="highlight-col">0 kWh</td><td>50–200 kWh/yr</td><td>0–10 kWh/yr</td><td>100–300 kWh/yr</td></tr>
+        <tr><td>PM2.5 Capture</td><td class="highlight-col"><span class="check">✓</span> Up to 85%</td><td><span class="check">✓</span> 90%+</td><td><span class="check">✓</span> ~40%</td><td><span class="check">✓</span> 85%</td></tr>
+        <tr><td>Gaseous Pollutants</td><td class="highlight-col"><span class="check">✓</span> Yes</td><td><span class="cross">✗</span> No</td><td><span class="check">✓</span> Partial</td><td><span class="cross">✗</span> No</td></tr>
+        <tr><td>Filter Replacement</td><td class="highlight-col"><span class="check">✓</span> Never</td><td><span class="cross">✗</span> Every 3–6 mo</td><td><span class="check">✓</span> Never</td><td><span class="cross">✗</span> Annual</td></tr>
+        <tr><td>Outdoor Scalability</td><td class="highlight-col"><span class="check">✓</span> Building-scale</td><td><span class="cross">✗</span> Indoor only</td><td><span class="check">✓</span> Limited</td><td><span class="cross">✗</span> Indoor only</td></tr>
+        <tr><td>CO₂ Footprint</td><td class="highlight-col"><span class="check">✓</span> Net negative</td><td><span class="cross">✗</span> High</td><td><span class="check">✓</span> Low</td><td><span class="cross">✗</span> High</td></tr>
+        <tr><td>Maintenance</td><td class="highlight-col">Zero</td><td>High (filter swap)</td><td>Moderate (watering)</td><td>Moderate (cleaning)</td></tr>
+      </tbody>
+    </table>
+  </section>
+</div>
+
+<!-- ======================== ABOUT PAGE ======================== -->
+<div class="page" id="page-about">
+  <div class="about-hero">
+    <div class="about-hero-inner">
+      <div class="section-label reveal" style="color:var(--sage-light)">Our Story</div>
+      <h1 class="reveal reveal-delay-1">Building a <em>Greener</em><br>Urban Future</h1>
+      <p class="reveal reveal-delay-2">ByroBreeze was born out of a simple question: what if every building could clean the air around it? A team of five engineering students at FRCRCE set out to answer it.</p>
+    </div>
+  </div>
+
+  <section class="about-mission">
+    <div>
+      <div class="section-label reveal">Mission & Impact</div>
+      <h2 class="reveal reveal-delay-1">Merging Biology, Chemistry <span>&</span> Architecture</h2>
+      <p class="reveal reveal-delay-2">Urban air pollution is responsible for millions of premature deaths globally each year. In cities like Mumbai, Delhi and Bangalore, PM2.5 levels routinely exceed WHO guidelines by 5–10x. Yet the buildings that surround us do nothing about it.</p>
+      <p class="reveal reveal-delay-2">ByroBreeze flips that paradigm. By integrating living moss and photocatalytic mineral substrates directly into building facades, we turn passive infrastructure into active environmental assets — without a single watt of electricity.</p>
+      <p class="reveal reveal-delay-3">Our system is self-maintaining, energy-neutral, and designed to last 20+ years. It generates zero secondary waste and actively sequesters carbon through moss biomass growth. This is passive architecture meeting active sustainability.</p>
+    </div>
+    <div class="sdg-grid reveal reveal-delay-2">
+      <div class="sdg-card">
+        <div class="sdg-icon">🏙️</div>
+        <h4>SDG 11 — Sustainable Cities</h4>
+        <p>Making urban environments safer and more sustainable through bio-integrated architecture.</p>
+      </div>
+      <div class="sdg-card">
+        <div class="sdg-icon">🌱</div>
+        <h4>SDG 13 — Climate Action</h4>
+        <p>Carbon-negative operation through moss biomass and elimination of energy-hungry air filtration.</p>
+      </div>
+      <div class="sdg-card">
+        <div class="sdg-icon">💧</div>
+        <h4>SDG 6 — Clean Water</h4>
+        <p>Rainwater harvesting integrated into the AquaFlow Rail system for self-sustaining operation.</p>
+      </div>
+      <div class="sdg-card">
+        <div class="sdg-icon">⚡</div>
+        <h4>SDG 7 — Clean Energy</h4>
+        <p>Zero energy consumption model that reduces building energy loads while improving air quality.</p>
+      </div>
+    </div>
+  </section>
+
+  <section class="timeline-section">
+    <h2>Project Timeline</h2>
+    <div class="timeline">
+      <div class="timeline-item reveal">
+        <div class="timeline-dot"></div>
+        <div class="timeline-content">
+          <div class="timeline-date">Jan 2025</div>
+          <h3>Concept Inception</h3>
+          <p>Team ByroBreeze forms at FRCRCE. Initial research into moss biomonitoring studies and urban air quality data begins.</p>
+        </div>
+        <div class="timeline-spacer"></div>
+      </div>
+      <div class="timeline-item reveal reveal-delay-1">
+        <div class="timeline-dot"></div>
+        <div class="timeline-spacer"></div>
+        <div class="timeline-content">
+          <div class="timeline-date">Feb 2025</div>
+          <h3>Literature Review</h3>
+          <p>Review of 12+ peer-reviewed studies on biomineral facades, moss adhesion properties, and photocatalytic surface chemistry.</p>
+        </div>
+      </div>
+      <div class="timeline-item reveal reveal-delay-2">
+        <div class="timeline-dot"></div>
+        <div class="timeline-content">
+          <div class="timeline-date">Mar 2025</div>
+          <h3>Prototype Design</h3>
+          <p>CAD modelling of MossMat panel and AquaFlow Rail system. Material selection and initial cost analysis completed.</p>
+        </div>
+        <div class="timeline-spacer"></div>
+      </div>
+      <div class="timeline-item reveal reveal-delay-1">
+        <div class="timeline-dot"></div>
+        <div class="timeline-spacer"></div>
+        <div class="timeline-content">
+          <div class="timeline-date">Mar 2025</div>
+          <h3>FRCRCE Presentation</h3>
+          <p>Presented at FRCRCE as a sustainable engineering innovation. Received commendation for interdisciplinary approach.</p>
+        </div>
+      </div>
+      <div class="timeline-item reveal reveal-delay-2">
+        <div class="timeline-dot"></div>
+        <div class="timeline-content">
+          <div class="timeline-date">2025–26</div>
+          <h3>Pilot Programme</h3>
+          <p>Targeting pilot installation on a Mumbai residential building. Partnering with civil engineering firms for structural assessment.</p>
+        </div>
+        <div class="timeline-spacer"></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<!-- ======================== STAFF PAGE ======================== -->
+<div class="page" id="page-staff">
+  <div class="staff-hero">
+    <div class="section-label reveal" style="justify-content:center">The People</div>
+    <h1 class="reveal reveal-delay-1">Meet Team ByroBreeze</h1>
+    <p class="reveal reveal-delay-2">Five engineering students from FRCRCE united by a single mission: making cities breathable again through innovative passive architecture.</p>
+  </div>
+
+  <section class="staff-section">
+    <div class="staff-grid">
+
+      <!-- Featured: Taher (Lead) -->
+      <div class="staff-card featured reveal">
+        <div class="staff-photo" style="background:linear-gradient(135deg,#2e3b18,#4a5e2a)">
+          <div class="staff-avatar" style="background:linear-gradient(135deg,#6b7f3f,#a8c66c)">👨‍🔬</div>
+        </div>
+        <div class="staff-info">
+          <div class="staff-role">Project Lead & Research Head</div>
+          <div class="staff-name">Taher Kachwala</div>
+          <p class="staff-bio">Taher spearheaded the conceptual framework of ByroBreeze, synthesising literature from biomonitoring, materials chemistry, and sustainable architecture. He led the team's research direction and coordinated the overall project strategy, ensuring technical rigor at every stage. His passion for environmental engineering and interdisciplinary problem-solving is the driving force behind ByroBreeze's unique approach to passive air purification.</p>
+          <div class="staff-tags">
+            <span class="staff-tag">Environmental Engineering</span>
+            <span class="staff-tag">Research & Development</span>
+            <span class="staff-tag">Project Management</span>
+            <span class="staff-tag">Biomineral Chemistry</span>
+          </div>
+          <div class="staff-links">
+            <a href="#" class="staff-link">in</a>
+            <a href="#" class="staff-link">@</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Aaron -->
+      <div class="staff-card reveal">
+        <div class="staff-photo" style="background:linear-gradient(135deg,#1a3d2e,#2a7c5e)">
+          <div class="staff-avatar" style="background:linear-gradient(135deg,#2a7c5e,#6ccca8)">👨‍💻</div>
+        </div>
+        <div class="staff-info">
+          <div class="staff-role">Systems Engineer</div>
+          <div class="staff-name">Aaron Abraham</div>
+          <p class="staff-bio">Aaron architected the micro-airflow channel design and the AquaFlow Rail system. He applied fluid dynamics principles to optimise particulate capture efficiency, using CFD simulations to validate the panel geometry. Aaron is also responsible for the SenseNode IoT architecture and the BreezeDash data platform concept.</p>
+          <div class="staff-tags">
+            <span class="staff-tag">Fluid Dynamics</span>
+            <span class="staff-tag">IoT Systems</span>
+            <span class="staff-tag">CAD Design</span>
+          </div>
+          <div class="staff-links">
+            <a href="#" class="staff-link">in</a>
+            <a href="#" class="staff-link">@</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Anuj -->
+      <div class="staff-card reveal reveal-delay-1">
+        <div class="staff-photo" style="background:linear-gradient(135deg,#3d1a1a,#7c3a2a)">
+          <div class="staff-avatar" style="background:linear-gradient(135deg,#7c3a2a,#cc7c6c)">👨‍🏗️</div>
+        </div>
+        <div class="staff-info">
+          <div class="staff-role">Structural & Materials Lead</div>
+          <div class="staff-name">Anuj Khut</div>
+          <p class="staff-bio">Anuj focused on the material science underpinning MineralCore — the patented TiO₂/CaSiO₃ substrate layer. He researched photocatalytic reaction kinetics and identified optimal mineral compositions for maximum NO₂ and SO₂ conversion. His structural analysis ensures panels withstand wind loads and thermal cycling over a 20-year lifespan.</p>
+          <div class="staff-tags">
+            <span class="staff-tag">Materials Science</span>
+            <span class="staff-tag">Photocatalysis</span>
+            <span class="staff-tag">Structural Analysis</span>
+          </div>
+          <div class="staff-links">
+            <a href="#" class="staff-link">in</a>
+            <a href="#" class="staff-link">@</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Juan -->
+      <div class="staff-card reveal reveal-delay-2">
+        <div class="staff-photo" style="background:linear-gradient(135deg,#1a2e3d,#2a4e7c)">
+          <div class="staff-avatar" style="background:linear-gradient(135deg,#2a4e7c,#6c9ccc)">👨‍🎨</div>
+        </div>
+        <div class="staff-info">
+          <div class="staff-role">Architecture & Design</div>
+          <div class="staff-name">Juan Dsouza</div>
+          <p class="staff-bio">Juan bridges the gap between engineering and aesthetics, ensuring ByroBreeze panels integrate seamlessly with diverse architectural styles. He developed the modular panel geometry, the visual identity of the product suite, and the retrofit installation workflow. Juan's architectural sensibility ensures that sustainability doesn't come at the cost of beauty.</p>
+          <div class="staff-tags">
+            <span class="staff-tag">Architectural Design</span>
+            <span class="staff-tag">Product Design</span>
+            <span class="staff-tag">Urban Planning</span>
+          </div>
+          <div class="staff-links">
+            <a href="#" class="staff-link">in</a>
+            <a href="#" class="staff-link">@</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Swayam -->
+      <div class="staff-card reveal reveal-delay-3">
+        <div class="staff-photo" style="background:linear-gradient(135deg,#2e1a3d,#5e2a7c)">
+          <div class="staff-avatar" style="background:linear-gradient(135deg,#5e2a7c,#9c6ccc)">👨‍📊</div>
+        </div>
+        <div class="staff-info">
+          <div class="staff-role">Data & Sustainability Analyst</div>
+          <div class="staff-name">Swayam Bhoir</div>
+          <p class="staff-bio">Swayam quantified ByroBreeze's environmental impact through life-cycle analysis and comparative studies. He compiled the sustainability data, modelled long-term AQI improvement scenarios for urban deployments, and benchmarked ByroBreeze against competing solutions. Swayam also manages the project's academic references and technical documentation.</p>
+          <div class="staff-tags">
+            <span class="staff-tag">Life Cycle Analysis</span>
+            <span class="staff-tag">Sustainability Metrics</span>
+            <span class="staff-tag">Data Modelling</span>
+          </div>
+          <div class="staff-links">
+            <a href="#" class="staff-link">in</a>
+            <a href="#" class="staff-link">@</a>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+</div>
+
+<!-- ======================== CONTACT PAGE ======================== -->
+<div class="page" id="page-contact">
+  <div class="contact-hero">
+    <div class="section-label reveal" style="justify-content:center;color:var(--sage-light)">Get In Touch</div>
+    <h1 class="reveal reveal-delay-1">Let's Build<br>Greener Together</h1>
+    <p class="reveal reveal-delay-2">Interested in piloting ByroBreeze on your building, partnering with our research team, or simply learning more? We'd love to hear from you.</p>
+  </div>
+
+  <section class="contact-section">
+    <div class="contact-info">
+      <div class="section-label reveal">Contact Info</div>
+      <h2 class="reveal reveal-delay-1">Connect With Us</h2>
+      <p class="reveal reveal-delay-2">We're a team of five engineers passionate about clean air and sustainable cities. Whether you're a developer, municipality, or fellow researcher, we're open to collaboration.</p>
+      <div class="contact-items">
+        <div class="contact-item reveal">
+          <div class="contact-icon">🏫</div>
+          <div class="contact-item-text">
+            <h4>Institution</h4>
+            <p>Fr. Conceição Rodrigues College of Engineering (FRCRCE)<br>Bandra West, Mumbai, Maharashtra</p>
+          </div>
+        </div>
+        <div class="contact-item reveal reveal-delay-1">
+          <div class="contact-icon">📧</div>
+          <div class="contact-item-text">
+            <h4>Email</h4>
+            <p>byrobreeze@frcrce.edu.in</p>
+          </div>
+        </div>
+        <div class="contact-item reveal reveal-delay-2">
+          <div class="contact-icon">🌱</div>
+          <div class="contact-item-text">
+            <h4>Research Collaboration</h4>
+            <p>Open to academic partnerships, pilot programmes, and joint funding applications for urban sustainability projects.</p>
+          </div>
+        </div>
+        <div class="contact-item reveal reveal-delay-3">
+          <div class="contact-icon">📍</div>
+          <div class="contact-item-text">
+            <h4>Pilot Location</h4>
+            <p>Seeking first pilot building in Mumbai MMR for Q3 2025 deployment. All building types welcome.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="contact-form reveal reveal-delay-1">
+      <h3>Send Us a Message</h3>
+      <div class="form-row">
+        <div class="form-group">
+          <label class="form-label">First Name</label>
+          <input type="text" class="form-input" placeholder="Arjun">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Last Name</label>
+          <input type="text" class="form-input" placeholder="Sharma">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Email Address</label>
+        <input type="email" class="form-input" placeholder="arjun@example.com">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Organisation</label>
+        <input type="text" class="form-input" placeholder="Company / University / Municipality">
+      </div>
+      <div class="form-group">
+        <label class="form-label">I'm interested in...</label>
+        <select class="form-select">
+          <option>Pilot programme for my building</option>
+          <option>Research collaboration</option>
+          <option>Investment / Funding</option>
+          <option>Media / Press enquiry</option>
+          <option>General information</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Message</label>
+        <textarea class="form-textarea" placeholder="Tell us about your project or question..."></textarea>
+      </div>
+      <button class="form-submit" onclick="submitForm(this)">Send Message 🌿</button>
+      <div class="success-msg" id="success-msg">✅ Message sent! We'll get back to you within 48 hours.</div>
+    </div>
+  </section>
+</div>
+
+<!-- ======================== FOOTER ======================== -->
+<footer>
+  <div class="footer-grid">
+    <div class="footer-brand">
+      <h3>🌿 ByroBreeze</h3>
+      <p>A passive bio-mineral facade system harnessing building surfaces for sustainable urban air quality. Born at FRCRCE, Mumbai.</p>
+    </div>
+    <div class="footer-col">
+      <h4>Navigate</h4>
+      <ul class="footer-links">
+        <li><a href="#" onclick="showPage('home',null)">Home</a></li>
+        <li><a href="#" onclick="showPage('about',null)">About</a></li>
+        <li><a href="#" onclick="showPage('products',null)">Products</a></li>
+        <li><a href="#" onclick="showPage('staff',null)">Team</a></li>
+        <li><a href="#" onclick="showPage('contact',null)">Contact</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h4>Technology</h4>
+      <ul class="footer-links">
+        <li><a href="#">MossMat Panel</a></li>
+        <li><a href="#">MineralCore</a></li>
+        <li><a href="#">AquaFlow Rail</a></li>
+        <li><a href="#">SenseNode</a></li>
+        <li><a href="#">BreezeDash</a></li>
+      </ul>
+    </div>
+    <div class="footer-col">
+      <h4>Research</h4>
+      <ul class="footer-links">
+        <li><a href="#">Publications</a></li>
+        <li><a href="#">Aerosol & AQR</a></li>
+        <li><a href="#">Env. Monitoring</a></li>
+        <li><a href="#">FRCRCE Projects</a></li>
+      </ul>
+    </div>
+  </div>
+  <div class="footer-bottom">
+    <p>© 2025 ByroBreeze — FRCRCE. Made with <span>🌿</span> in Mumbai.</p>
+    <p>Combining Biology · Chemistry · Architecture for <span>Cleaner Cities</span></p>
+  </div>
+</footer>
+
+<script>
+  // ===== CUSTOM CURSOR =====
+  const cursor = document.getElementById('cursor');
+  const ring = document.getElementById('cursor-ring');
+  document.addEventListener('mousemove', e => {
+    cursor.style.transform = `translate(${e.clientX - 7}px, ${e.clientY - 7}px)`;
+    ring.style.transform = `translate(${e.clientX - 19}px, ${e.clientY - 19}px)`;
+  });
+  document.querySelectorAll('a, button, .btn, .product-card, .staff-card, .feature-card').forEach(el => {
+    el.addEventListener('mouseenter', () => { cursor.style.transform += ' scale(2)'; cursor.style.background = 'var(--leaf)'; });
+    el.addEventListener('mouseleave', () => { cursor.style.background = 'var(--moss)'; });
+  });
+
+  // ===== SCROLL PROGRESS =====
+  const progress = document.getElementById('scroll-progress');
+  window.addEventListener('scroll', () => {
+    const pct = (window.scrollY / (document.body.scrollHeight - window.innerHeight)) * 100;
+    progress.style.width = pct + '%';
+  });
+
+  // ===== NAV SCROLL =====
+  const nav = document.getElementById('main-nav');
+  window.addEventListener('scroll', () => {
+    nav.classList.toggle('scrolled', window.scrollY > 60);
+  });
+
+  // ===== PAGE ROUTER =====
+  function showPage(id, linkEl) {
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    document.getElementById('page-' + id).classList.add('active');
+    document.querySelectorAll('.nav-links a').forEach(a => {
+      a.classList.toggle('active', a.dataset.page === id);
+    });
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setTimeout(triggerReveals, 100);
+    return false;
+  }
+
+  // ===== INTERSECTION OBSERVER FOR REVEALS =====
+  function triggerReveals() {
+    const observer = new IntersectionObserver(entries => {
+      entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('visible'); } });
+    }, { threshold: 0.12 });
+    document.querySelectorAll('.page.active .reveal').forEach(el => {
+      if (!el.classList.contains('visible')) observer.observe(el);
+    });
+  }
+  window.addEventListener('load', triggerReveals);
+  window.addEventListener('scroll', triggerReveals, { passive: true });
+
+  // ===== COUNTER ANIMATION =====
+  function animateCounters() {
+    document.querySelectorAll('[data-target]').forEach(el => {
+      const target = parseInt(el.dataset.target);
+      let current = 0;
+      const step = target / 60;
+      const timer = setInterval(() => {
+        current = Math.min(current + step, target);
+        el.textContent = Math.round(current) + (el.closest('.stat-item').querySelector('.stat-label').textContent.includes('%') ? '%' : '+');
+        if (current >= target) clearInterval(timer);
+      }, 20);
+    });
+  }
+  setTimeout(animateCounters, 800);
+
+  // ===== PARTICLES =====
+  const canvas = document.getElementById('particles-canvas');
+  const ctx = canvas.getContext('2d');
+  let particles = [];
+  function resizeCanvas() {
+    canvas.width = window.innerWidth;
+    canvas.height = window.innerHeight;
+  }
+  resizeCanvas();
+  window.addEventListener('resize', resizeCanvas);
+  class Particle {
+    constructor() { this.reset(); }
+    reset() {
+      this.x = Math.random() * canvas.width;
+      this.y = Math.random() * canvas.height;
+      this.size = Math.random() * 3 + 1;
+      this.speedX = (Math.random() - 0.5) * 0.4;
+      this.speedY = -Math.random() * 0.5 - 0.2;
+      this.opacity = Math.random() * 0.4 + 0.1;
+      this.color = ['#6b7f3f','#a8c66c','#4a5e2a','#c8a84b'][Math.floor(Math.random()*4)];
+    }
+    update() {
+      this.x += this.speedX; this.y += this.speedY;
+      if (this.y < -10) this.reset();
+    }
+    draw() {
+      ctx.beginPath(); ctx.arc(this.x, this.y, this.size, 0, Math.PI*2);
+      ctx.fillStyle = this.color + Math.floor(this.opacity*255).toString(16).padStart(2,'0');
+      ctx.fill();
+    }
+  }
+  for (let i = 0; i < 70; i++) particles.push(new Particle());
+  function animateParticles() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    particles.forEach(p => { p.update(); p.draw(); });
+    requestAnimationFrame(animateParticles);
+  }
+  animateParticles();
+
+  // ===== FORM SUBMIT =====
+  function submitForm(btn) {
+    btn.textContent = 'Sending...';
+    btn.disabled = true;
+    setTimeout(() => {
+      btn.textContent = 'Send Message 🌿';
+      btn.disabled = false;
+      document.getElementById('success-msg').classList.add('show');
+      setTimeout(() => document.getElementById('success-msg').classList.remove('show'), 5000);
+    }, 1800);
+  }
+
+  // ===== PREVENT DEFAULT ON ALL NAV LINKS =====
+  document.querySelectorAll('nav a, footer a').forEach(a => {
+    a.addEventListener('click', e => { if (!a.href || a.href === '#' || a.getAttribute('href') === '#') e.preventDefault(); });
+  });
+
+  // Initial reveals
+  setTimeout(triggerReveals, 300);
+</script>
+</body>
+</html>
